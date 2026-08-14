@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Turma 4 — Que produto, serviço ou empresa desapareceu?</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
+<style>
+  :root {
+    --navy: #1E2761;
+    --navy-deep: #141B47;
+    --card: #263080;
+    --gold: #F4B942;
+    --ice: #CADCFC;
+    --white: #FFFFFF;
+    --muted: #9AA6C7;
+    --bg: #F4F5FA;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Calibri", "Segoe UI", Arial, sans-serif;
+    color: var(--navy);
+    background: var(--bg);
+    margin: 0;
+    padding: 28px 20px 60px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  .eyebrow {
+    font-size: 12px; font-weight: 700; letter-spacing: 2px;
+    color: var(--gold); text-transform: uppercase; margin-bottom: 10px;
+  }
+  h1 {
+    font-family: Cambria, Georgia, serif;
+    font-size: clamp(24px, 4vw, 34px);
+    font-weight: 700; color: var(--navy);
+    margin: 0 0 12px; line-height: 1.15;
+  }
+  .instructions {
+    font-size: 14.5px; color: #4B5580; line-height: 1.5;
+    max-width: 760px; margin: 0 0 28px;
+  }
+  .instructions b { color: var(--navy); }
+
+  .composer-box {
+    background: var(--navy);
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 24px;
+  }
+  .composer-title {
+    font-family: Cambria, Georgia, serif;
+    font-size: 16px; font-weight: 700; color: var(--white);
+    margin: 0 0 12px;
+  }
+  .composer { display: flex; flex-direction: column; gap: 8px; }
+  .composer input, .composer textarea, .composer select {
+    width: 100%; border: none; border-radius: 8px; padding: 9px 11px;
+    font-size: 13.5px; font-family: inherit; background: rgba(255,255,255,0.94);
+    color: var(--navy); resize: none;
+  }
+  .composer input::placeholder, .composer textarea::placeholder { color: #8891B5; }
+  .composer select {
+    appearance: none; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%231E2761' stroke-width='2' fill='none' fill-rule='evenodd'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px;
+  }
+  .composer textarea { min-height: 60px; }
+  .composer button {
+    align-self: flex-end;
+    background: var(--gold); color: var(--navy-deep);
+    border: none; border-radius: 8px; font-weight: 700;
+    font-size: 12.5px; padding: 7px 14px; cursor: pointer;
+  }
+  .composer button:active { transform: scale(0.96); }
+  .composer button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .section-title {
+    font-family: Cambria, Georgia, serif;
+    font-size: 18px; font-weight: 700; color: var(--navy);
+    margin: 32px 0 14px;
+  }
+
+  .wordcloud-box {
+    background: var(--white);
+    border-radius: 14px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  #wordcloud { width: 100%; height: 280px; display: block; }
+  .wordcloud-hint {
+    font-size: 11.5px; color: var(--muted); font-style: italic;
+    text-align: center; margin: 0 0 24px;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .columns { grid-template-columns: 1fr; }
+  }
+
+  .column {
+    background: var(--navy);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
+  }
+  .column-head { margin-bottom: 12px; }
+  .column-label {
+    font-family: Cambria, Georgia, serif;
+    font-size: 16px; font-weight: 700; color: var(--white);
+    margin: 0 0 4px;
+  }
+  .column-desc { font-size: 11.5px; color: var(--muted); line-height: 1.4; margin: 0; }
+
+  .posts {
+    flex: 1;
+    display: flex; flex-direction: column; gap: 8px;
+    max-height: 360px; overflow-y: auto;
+    padding-right: 2px;
+  }
+  .post {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .post-author {
+    font-size: 11px; font-weight: 700; color: var(--gold);
+    margin: 0 0 3px; letter-spacing: 0.3px;
+  }
+  .post-text { font-size: 13px; color: var(--ice); line-height: 1.45; margin: 0; white-space: pre-wrap; }
+
+  .empty-hint {
+    font-size: 12px; color: var(--muted); font-style: italic;
+    padding: 8px 2px;
+  }
+
+  .status {
+    text-align: center; font-size: 11.5px; color: var(--muted);
+    margin-top: 20px;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Turma 4 · Atividade colaborativa · individual</div>
+    <h1>Que produto, serviço ou empresa você usava e praticamente desapareceu?</h1>
+    <p class="instructions">
+      Pense em um caso e decida: <b>(1)</b> o que causou a queda — foi copiado, foi suplantado, o mercado se esgotou ou o poder migrou para o consumidor?
+      <b>(2)</b> o que a empresa poderia ter feito diferente? Preencha o formulário abaixo e escolha a categoria que mais combina com o caso.
+    </p>
+
+    <div class="composer-box">
+      <p class="composer-title">Sua resposta</p>
+      <div class="composer">
+        <input type="text" maxlength="60" placeholder="Qual produto, serviço ou empresa?" id="product-input" />
+        <input type="text" maxlength="60" placeholder="Seu nome" id="author-input" />
+        <select id="category-input">
+          <option value="" disabled selected>Escolha a categoria</option>
+          <option value="copiado">Foi copiado</option>
+          <option value="suplantado">Foi suplantado</option>
+          <option value="esgotado">Mercado se esgotou</option>
+          <option value="eviscerado">Poder migrou para o consumidor</option>
+        </select>
+        <textarea maxlength="300" placeholder="O que a empresa poderia ter feito diferente?" id="text-input"></textarea>
+        <button id="submit-btn">Postar</button>
+      </div>
+    </div>
+
+    <p class="section-title">Mapa de palavras das justificativas</p>
+    <div class="wordcloud-box"><canvas id="wordcloud"></canvas></div>
+    <p class="wordcloud-hint">Gerado a partir do texto de "o que a empresa poderia ter feito diferente" — palavras mais repetidas aparecem maiores.</p>
+
+    <div class="columns" id="columns"></div>
+    <div class="status" id="status">Conectando...</div>
+  </div>
+
+<script>
+(function () {
+  // ⚠️ SUBSTITUA pela URL do seu Web App do Apps Script (veja instruções)
+  const API_URL = "https://script.google.com/macros/s/AKfycbwWfxg5dmw4HwUld98GxJetFBVsQZ15vJxTM6n84DvGEQDDRmocgQbO5dMZkXRf3BLC/exec";
+
+  const COLUMNS = [
+    { id: "copiado", label: "Foi copiado", desc: "Um concorrente copiou o diferencial e ele deixou de ser único." },
+    { id: "suplantado", label: "Foi suplantado", desc: "Surgiu algo melhor que resolvia o mesmo problema." },
+    { id: "esgotado", label: "Mercado se esgotou", desc: "A demanda simplesmente diminuiu ou desapareceu." },
+    { id: "eviscerado", label: "Poder migrou para o consumidor", desc: "O consumidor passou a controlar o valor, não mais a empresa." },
+  ];
+
+  const STOPWORDS = new Set([
+    "a","o","as","os","de","da","do","das","dos","e","é","em","um","uma","uns","umas",
+    "para","por","com","sem","que","se","na","no","nas","nos","ao","aos","à","às",
+    "mais","muito","muita","como","mas","ou","também","já","não","sim","foi","foram",
+    "ser","ter","tinha","tem","teria","poderia","podia","deveria","seu","sua","seus","suas",
+    "isso","isto","aquilo","ele","ela","eles","elas","eu","tu","nós","vós","este","esta",
+    "esse","essa","pelo","pela","pelos","pelas","até","quando","porque","empresa","produto",
+    "sobre","entre","depois","antes","assim","então","apenas","cada","outro","outra",
+  ]);
+
+  const columnsEl = document.getElementById("columns");
+  const statusEl = document.getElementById("status");
+  const submitBtn = document.getElementById("submit-btn");
+
+  submitBtn.addEventListener("click", submitPost);
+
+  async function submitPost() {
+    const productEl = document.getElementById("product-input");
+    const authorEl = document.getElementById("author-input");
+    const categoryEl = document.getElementById("category-input");
+    const textEl = document.getElementById("text-input");
+
+    const product = productEl.value.trim();
+    const author = authorEl.value.trim();
+    const category = categoryEl.value;
+    const text = textEl.value.trim();
+
+    if (!author) { authorEl.focus(); return; }
+    if (!product) { productEl.focus(); return; }
+    if (!category) { categoryEl.focus(); return; }
+    if (!text) { textEl.focus(); return; }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Postando...";
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, // evita preflight CORS no Apps Script
+        body: JSON.stringify({ author, product, category, text }),
+      });
+      productEl.value = "";
+      authorEl.value = "";
+      categoryEl.selectedIndex = 0;
+      textEl.value = "";
+      statusEl.textContent = "Post enviado ✓";
+      await loadData();
+    } catch (err) {
+      console.error("Erro ao postar:", err);
+      statusEl.textContent = "Não foi possível postar agora.";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Postar";
+    }
+  }
+
+  function escapeHtml(str) {
+    const d = document.createElement("div");
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function renderColumns(items) {
+    columnsEl.innerHTML = "";
+    COLUMNS.forEach(col => {
+      const posts = items.filter(p => p.category === col.id);
+      const colEl = document.createElement("div");
+      colEl.className = "column";
+      colEl.innerHTML = `
+        <div class="column-head">
+          <p class="column-label">${escapeHtml(col.label)}</p>
+          <p class="column-desc">${escapeHtml(col.desc)}</p>
+        </div>
+        <div class="posts">
+          ${posts.length === 0
+            ? `<div class="empty-hint">Nenhum post ainda.</div>`
+            : posts.map(p => `
+                <div class="post">
+                  <p class="post-author">${escapeHtml(p.firstName || "Anônimo")} · <span style="color:var(--gold)">${escapeHtml(p.product || "")}</span></p>
+                  <p class="post-text">${escapeHtml(p.text)}</p>
+                </div>
+              `).join("")}
+        </div>
+      `;
+      columnsEl.appendChild(colEl);
+    });
+  }
+
+  function renderWordCloud(items) {
+    const freq = {};
+    items.forEach(p => {
+      const words = String(p.text || "")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // remove acentos p/ agrupar variações
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter(w => w.length > 2 && !STOPWORDS.has(w));
+      words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
+    });
+
+    const list = Object.entries(freq)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 60)
+      .map(([word, count]) => [word, 10 + count * 12]);
+
+    const canvas = document.getElementById("wordcloud");
+    canvas.width = canvas.clientWidth;
+    canvas.height = 280;
+
+    if (list.length === 0) {
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#9AA6C7";
+      ctx.font = "13px Calibri";
+      ctx.textAlign = "center";
+      ctx.fillText("O mapa aparece assim que houver respostas.", canvas.width / 2, canvas.height / 2);
+      return;
+    }
+
+    if (window.WordCloud) {
+      WordCloud(canvas, {
+        list,
+        gridSize: 8,
+        weightFactor: 1,
+        fontFamily: "Cambria, Georgia, serif",
+        color: () => ["#1E2761", "#263080", "#F4B942", "#5B6B9E"][Math.floor(Math.random() * 4)],
+        backgroundColor: "#FFFFFF",
+        rotateRatio: 0.15,
+      });
+    }
+  }
+
+  async function loadData() {
+    try {
+      const res = await fetch(API_URL);
+      const items = await res.json();
+      renderColumns(items);
+      renderWordCloud(items);
+      statusEl.textContent = "Atualizado agora — atualiza sozinho a cada poucos segundos";
+    } catch (err) {
+      console.error("Erro ao carregar dados:", err);
+      statusEl.textContent = "Não foi possível carregar os dados. Verifique se a URL da API foi configurada.";
+    }
+  }
+
+  renderColumns([]);
+  renderWordCloud([]);
+  loadData();
+  setInterval(loadData, 5000);
+})();
+</script>
+</body>
+</html>
